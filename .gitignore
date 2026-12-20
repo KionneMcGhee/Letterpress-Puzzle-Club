@@ -1,0 +1,7 @@
+__pycache__/
+.local/
+.runtime/
+.venv/
+node_modules/
+firebase.web.json
+.DS_Store

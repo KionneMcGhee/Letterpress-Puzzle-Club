@@ -2,6 +2,32 @@
 
 Letterpress turns a four-by-four word board into a challenge one player can write for another. The puzzle setter supplies a clue for each hidden word. Players can trace adjacent tiles, including diagonals, or type an answer. The club starts with four hand-built boards.
 
+[![Puzzle rules](https://github.com/KionneMcGhee/Letterpress-Puzzle-Club/actions/workflows/club.yml/badge.svg)](https://github.com/KionneMcGhee/Letterpress-Puzzle-Club/actions/workflows/club.yml)
+
+[Two-player demo](#two-player-walkthrough) · [Server code](letterpress/views.py) · [Data model](letterpress/models.py) · [Test cases](letterpress/tests.py)
+
+## How a score stays fair
+
+A player solves one clue, loses the connection and submits the same answer again. The server must restore progress without awarding points twice. A second problem arises when the author edits the puzzle mid-round. Letterpress treats each revision as a separate competition.
+
+```mermaid
+flowchart LR
+    UI[React board] -->|guess and edition| API[Django]
+    API --> Rules[Validate board and move]
+    Rules -->|atomic update| DB[(SQLite)]
+    DB -->|saved round| API
+    API -->|score and progress| UI
+```
+
+| Case | Enforced rule | Where to look |
+| --- | --- | --- |
+| A player retries an answer | Scoring follows saved progress | [Round handling](letterpress/views.py) |
+| An author changes a clue | The new edition gets its own scores | [Unique run constraint](letterpress/models.py) |
+| A setter publishes an invalid clue | Its answer must trace a valid tile path | [Board validation](letterpress/rules.py) |
+| A word uses a multi-letter tile | The solver consumes the tile once | [Tile tests](tests/tiles.test.cjs) |
+
+The project builds a local multiplayer experience around the supplied word solvers. The default setup uses local accounts. The **19 Django tests** and **3 JavaScript tests** cover the core rules, including retry behavior and stale editions. Optional identity-provider tests use controlled inputs and do not sign into a live account.
+
 ## Run the full app on a Mac
 
 1. Extract the entire ZIP into a folder where you can save files.
@@ -54,6 +80,6 @@ python3 -m venv .venv
 node --test tests/tiles.test.cjs
 ```
 
-On Windows, use `.venv\Scripts\python.exe` for the virtual environment commands. To rebuild after editing JSX or CSS, run `npm install` and then `npm run build` with Python 3 available. The shipped build runs without npm installation. A GitHub Actions workflow runs both test suites when the source is pushed to a repository.
+On Windows, use `.venv\Scripts\python.exe` for the virtual environment commands. To rebuild after editing JSX or CSS, run `npm install` and then `npm run build` with Python 3 available. The shipped build runs without npm installation. The GitHub Actions workflow runs both suites on pushes and pull requests.
 
 The application source is under `frontend/`, `web/`, and `letterpress/`. The included pitch is `Letterpress_One_Pager.pdf`. React and font license notices are in `web/vendor/`. Python distribution licenses are included inside their wheels.
